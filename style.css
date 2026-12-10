@@ -612,3 +612,18 @@ button:disabled {
   max-height: 180px;
   overflow: auto;
 }
+
+.chart canvas.axis { height: 32px; }
+.timeline-tip {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+  white-space: pre-line;
+  max-width: min(300px, 85vw);
+  background: #193a31;
+  color: #fff;
+  border-radius: 5px;
+  padding: 8px 12px;
+  font: 12px/1.5 system-ui, sans-serif;
+  box-shadow: 0 2px 9px #0003;
+}

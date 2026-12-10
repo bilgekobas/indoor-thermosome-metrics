@@ -463,6 +463,9 @@ function renderView() {
   const chart = $("chart");
   chart.replaceChildren();
   $("results").replaceChildren();
+  const tip = element("div", undefined, "timeline-tip");
+  tip.hidden = true;
+  chart.append(tip);
   function chartRow(title, count, kind, j) {
     const row = element("div", undefined, "row"),
       name = element(j === undefined ? "span" : "button", title, "label"),
@@ -474,13 +477,41 @@ function renderView() {
         chosen = j;
         inspect();
       };
-    c.onpointerdown = (e) => {
-      if (j !== undefined) chosen = j;
+    function hover(e) {
+      if (!bins.length) return;
       const rect = c.getBoundingClientRect();
-      $("pos").value = Math.min(
-        bins.length - 1,
-        Math.floor(((e.clientX - rect.left) / rect.width) * bins.length),
-      );
+      const bin = Math.max(0, Math.min(bins.length - 1, Math.floor((e.clientX - rect.left) * bins.length / rect.width)));
+      const ids = bins[bin], x = h[ids[0]], trace = view.trace[bin];
+      const lines = [overview ? x.date : timestamp(x).replace("T", " ")];
+      if (j !== undefined) {
+        lines.push(title);
+        if (overview) {
+          const counts = Array(STATES.length).fill(0);
+          for (const i of ids) counts[result.state[j][i]]++;
+          lines.push(counts.map((v,k) => v ? v + " h " + STATES[k] : "").filter(Boolean).join(" · "));
+        } else lines.push(STATES[result.state[j][ids[0]]]);
+      }
+      if (overview) {
+        lines.push(trace ? "Operative °C · mean " + fmt(trace.avg) + " · range " + fmt(trace.min) + "–" + fmt(trace.max) : "Operative temperature unavailable");
+      } else {
+        for (const [label, value, unit] of [["Air",x.air," °C"], [finite(x.op) ? "Operative" : "Operative (air proxy)",x.top," °C"], ["RH",x.rh,"%"], ["PMV",x.modelPMV,""], ["PPD",x.modelPPD,"%"], ["SET",x.modelSET," °C"]]) {
+          if (finite(value)) lines.push(label + "  " + fmt(value, label === "PMV" ? 2 : 1) + unit);
+        }
+        if (!finite(x.top)) lines.push("Operative temperature unavailable");
+      }
+      tip.textContent = lines.join("\n");
+      tip.hidden = false;
+      tip.style.left = Math.max(4, Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 6)) + "px";
+      tip.style.top = (e.clientY + 12 + tip.offsetHeight < window.innerHeight ? e.clientY + 12 : Math.max(4, e.clientY - tip.offsetHeight - 10)) + "px";
+      return bin;
+    }
+    c.onpointermove = hover;
+    c.onpointerleave = () => { tip.hidden = true; };
+    c.onpointerdown = (e) => {
+      const bin = hover(e);
+      if (bin === undefined) return;
+      if (j !== undefined) chosen = j;
+      $("pos").value = bin;
       inspect();
     };
     row.append(name, c, n);
@@ -574,14 +605,26 @@ function draw() {
     } else if (kind === "axis") {
       ctx.font = "10px Arial";
       ctx.fillStyle = "#45574f";
-      const count = Math.min(n, Math.max(1, Math.floor(w / 80)));
-      for (let k = 0; k < count; k++) {
-        const i = Math.floor((k * n) / count),
-          x = result.h[bins[i][0]],
-          s = view.overview
-            ? x.date.slice(5)
-            : x.date.slice(8) + " / " + String(x.h).padStart(2, "0") + "h";
-        ctx.fillText(s, i * dx + 2, 13);
+      if (view.overview) {
+        const count = Math.min(n, Math.max(1, Math.floor(w / 75)));
+        for (let k = 0; k < count; k++) {
+          const i = Math.floor(k * n / count);
+          ctx.fillText(result.h[bins[i][0]].date.slice(5), i * dx + 2, 15);
+        }
+      } else {
+        const step = [1, 2, 3, 6, 12, 24].find(v => v * dx >= 39) || 24;
+        let dateEnd = -1, timeEnd = -1;
+        bins.forEach((ids, i) => {
+          const x = result.h[ids[0]], left = i * dx + 2;
+          if ((!i || x.h === 0) && left > dateEnd && left + 31 <= w) {
+            ctx.fillText(x.date.slice(5), left, 11);
+            dateEnd = left + 30;
+          }
+          if (x.h % step === 0 && left > timeEnd && left + 27 <= w) {
+            ctx.fillText(String(x.h).padStart(2, "0") + ":00", left, 26);
+            timeEnd = left + 29;
+          }
+        });
       }
     } else if (finite(view.min) && finite(view.max)) {
       const y = (t) =>
