@@ -9,14 +9,14 @@
       content="Evaluate uploaded indoor temperature records against building heat-exposure criteria and compare their hourly, daily and nighttime flags."
     />
     <title>Indoor Thermal Exposure Metrics</title>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=trace2" />
     <script defer src="vendor/readers.js"></script>
     <script defer src="vendor/models.js"></script>
     <script defer src="criteria.js"></script>
     <script defer src="catalogue.js"></script>
     <script defer src="engine.js"></script>
     <script defer src="weather.js"></script>
-    <script defer src="app.js"></script>
+    <script defer src="app.js?v=trace2"></script>
   </head>
   <body>
     <header>
@@ -78,6 +78,7 @@
           <button type="button" class="linkbtn" id="template">
             Download blank CSV header ↓
           </button>
+          <p><a href="examples/Synthetic_summer_climate.csv" download>Download synthetic summer CSV</a><br><small>For the SET event, choose 18 July 2025.</small></p>
         </aside>
       </section>
       <p id="error" class="error" role="alert" hidden></p>
@@ -248,6 +249,7 @@
         <p id="summary"></p>
         <p id="quality" class="hint"></p>
         <div class="toolbar">
+          <label>Plot variable<select id="traceVar"></select></label>
           <label
             >Window<select id="zoom">
               <option value="all">Full record · daily overview</option>
@@ -269,10 +271,9 @@
         <p class="hint">
           The daily overview colours a date if any displayed hour is flagged. An
           unresolved hour takes precedence over clear hours. In hourly views,
-          daily and nightly flags span their entire assessment interval. The
-          temperature trace shows the operative series and its daily range where
-          available.
+          daily and nightly flags span their entire assessment interval. The selected trace shows hourly values or daily means and ranges. Hover or tap to inspect.
         </p>
+        <p id="hoverValues" class="hint"></p>
         <div id="chart" class="chart"></div>
         <div class="inspect">
           <label

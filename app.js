@@ -425,6 +425,13 @@ function groupState(j, ids) {
   }
   return missing ? 3 : outside ? 4 : clear ? 1 : 0;
 }
+const traceFields = {
+  top: ["Operative temperature","°C"], air: ["Indoor air temperature","°C"],
+  rad: ["Mean radiant temperature","°C"], out: ["Outdoor air (uploaded)","°C"],
+  rh: ["Relative humidity","%"], vel: ["Air speed","m/s"], modelPMV: ["PMV",""],
+  modelPPD: ["PPD","%"], modelSET: ["SET","°C"],
+  ash: ["ASHRAE adaptive upper limit","°C"], en: ["EN adaptive upper limit","°C"]
+};
 function renderView() {
   if (!result) return;
   const { h } = result,
@@ -460,6 +467,9 @@ function renderView() {
   view = { lo, hi, bins, overview, selected, rowStates, canvas: [], trace: [] };
   $("pos").max = Math.max(0, bins.length - 1);
   $("pos").value = 0;
+  const key = $("traceVar").value || "top";
+  const [label,unit] = traceFields[key];
+  $("hoverValues").textContent = "";
   const chart = $("chart");
   chart.replaceChildren();
   $("results").replaceChildren();
@@ -492,21 +502,25 @@ function renderView() {
         } else lines.push(STATES[result.state[j][ids[0]]]);
       }
       if (overview) {
-        lines.push(trace ? "Operative °C · mean " + fmt(trace.avg) + " · range " + fmt(trace.min) + "–" + fmt(trace.max) : "Operative temperature unavailable");
+        lines.push(trace ? label + " " + unit + " · mean " + fmt(trace.avg,2) + " · range " + fmt(trace.min,2) + "–" + fmt(trace.max,2) : label + " unavailable");
       } else {
+        lines.push(label + "  " + (finite(x[key]) ? fmt(x[key],2) + " " + unit : "unavailable"));
         for (const [label, value, unit] of [["Air",x.air," °C"], [finite(x.op) ? "Operative" : "Operative (air proxy)",x.top," °C"], ["RH",x.rh,"%"], ["PMV",x.modelPMV,""], ["PPD",x.modelPPD,"%"], ["SET",x.modelSET," °C"]]) {
           if (finite(value)) lines.push(label + "  " + fmt(value, label === "PMV" ? 2 : 1) + unit);
         }
         if (!finite(x.top)) lines.push("Operative temperature unavailable");
       }
+      $("hoverValues").textContent = lines.join(" · ");
       tip.textContent = lines.join("\n");
       tip.hidden = false;
       tip.style.left = Math.max(4, Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 6)) + "px";
       tip.style.top = (e.clientY + 12 + tip.offsetHeight < window.innerHeight ? e.clientY + 12 : Math.max(4, e.clientY - tip.offsetHeight - 10)) + "px";
       return bin;
     }
+    c.onpointerenter = hover;
+    c.onmousemove = hover;
     c.onpointermove = hover;
-    c.onpointerleave = () => { tip.hidden = true; };
+    c.onpointerleave = (e) => { if (e.pointerType !== "touch") tip.hidden = true; };
     c.onpointerdown = (e) => {
       const bin = hover(e);
       if (bin === undefined) return;
@@ -518,7 +532,7 @@ function renderView() {
     chart.append(row);
     view.canvas.push({ c, kind, j });
   }
-  chartRow("Indoor temperature · °C", "", "trace");
+  chartRow(label + (unit ? " · " + unit : ""), "", "trace");
   chartRow(overview ? "Civil date" : "Local clock", "", "axis");
   if (!bins.length) {
     chart.append(element("p", "No intervals in this window."));
@@ -527,7 +541,7 @@ function renderView() {
     return;
   }
   for (const ids of bins) {
-    const t = ids.map((i) => h[i].top),
+    const t = ids.map((i) => h[i][key]),
       valid = t.filter(finite);
     view.trace.push(
       valid.length
@@ -543,8 +557,10 @@ function renderView() {
     (a, t) => (t ? [Math.min(a[0], t.min), Math.max(a[1], t.max)] : a),
     [Infinity, -Infinity],
   );
-  view.min = Math.floor(bounds[0] / 2) * 2;
-  view.max = Math.max(view.min + 2, Math.ceil(bounds[1] / 2) * 2);
+  const step = key === "vel" ? 0.05 : key === "modelPMV" ? 0.25 : 1;
+  view.min = Math.floor(bounds[0] / step) * step;
+  view.max = Math.max(view.min + step, Math.ceil(bounds[1] / step) * step);
+  view.unit = unit;
   for (const r of selected) {
     const s = summarize(result, r.j, lo, hi);
     chartRow(
@@ -637,7 +653,7 @@ function draw() {
         ctx.moveTo(0, y(t));
         ctx.lineTo(w, y(t));
         ctx.stroke();
-        ctx.fillText(fmt(t) + "°", 2, y(t) + 9);
+        ctx.fillText(fmt(t, 2) + " " + view.unit, 2, y(t) + 9);
       }
       ctx.strokeStyle = "#a7c0ac";
       view.trace.forEach((v, i) => {
@@ -1057,6 +1073,8 @@ function init() {
     if (!["sheet", "weather"].includes(e.target.id)) invalidate();
   });
   $("run").onclick = evaluate;
+  options($("traceVar"), Object.entries(traceFields).map(([k,[name]])=>[k,name]));
+  $("traceVar").onchange = renderView;
   $("zoom").onchange = renderView;
   $("date").onchange = renderView;
   $("filter").onchange = renderView;

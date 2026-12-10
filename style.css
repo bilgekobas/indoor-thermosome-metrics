@@ -627,3 +627,5 @@ button:disabled {
   font: 12px/1.5 system-ui, sans-serif;
   box-shadow: 0 2px 9px #0003;
 }
+
+#hoverValues { min-height: 3em; margin: .4em 0; }
