@@ -4,7 +4,7 @@ A browser-based comparison of heat-exposure criteria applied to one indoor time 
 
 ## Run
 
-Open `index.html` in a modern browser or serve this directory as a static site. For GitHub Pages, publish the root of the main branch. The site has no build step, API keys or backend.
+Open `index.html` in a modern browser or serve this directory as a static site. [Open the live explorer on GitHub Pages](https://bilgekobas.github.io/indoor-thermosome-metrics/). The publishing source for this repository is the root of `gh-pages`. After updating `main`, fast-forward `gh-pages` to the release commit to deploy it. The site has no build step, API keys or backend.
 
 ## Import
 
