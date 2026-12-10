@@ -83,6 +83,7 @@ function invalidate() {
   message();
 }
 function reset() {
+  clearArchive();
   generation++;
   weatherVersion++;
   file = null;
@@ -148,6 +149,7 @@ function rooms() {
 async function readFile(f, reuse = false) {
   if (!f) return;
   if (!reuse) reset();
+  else clearArchive();
   const ticket = ++generation;
   file = f;
   invalidate();
@@ -213,6 +215,7 @@ async function readFile(f, reuse = false) {
   }
 }
 async function readWeather(f) {
+  clearArchive();
   const ticket = ++weatherVersion;
   invalidate();
   weather = null;
@@ -315,6 +318,7 @@ function config() {
         "No valid daily outdoor means could be read from the weather file.",
       );
   }
+  if (archiveData) cfg.weather = new Map(archiveData);
   return cfg;
 }
 function timeOfDay(v) {
@@ -972,6 +976,7 @@ function inventory() {
 function init() {
   $("file").onchange = (e) => readFile(e.target.files[0]);
   $("sheet").onchange = () => readFile(file, true);
+  setupArchive();
   $("clear").onclick = reset;
   const drop = $("drop");
   for (const type of ["dragenter", "dragover"])

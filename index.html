@@ -15,6 +15,7 @@
     <script defer src="criteria.js"></script>
     <script defer src="catalogue.js"></script>
     <script defer src="engine.js"></script>
+    <script defer src="weather.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body>
@@ -96,6 +97,15 @@
         <div id="roomBox" hidden>
           <label>Series to evaluate<select id="room"></select></label>
         </div>
+        <section>
+          <h3>Outdoor weather</h3>
+          <label>City or town <input id="weatherCity" placeholder="e.g. Singapore" /></label>
+          <button type="button" class="secondary" id="findPlace">Find location</button>
+          <div id="placeBox" hidden><label>Location <select id="placeList"></select></label>
+          <button type="button" class="secondary" id="getArchive">Fetch outdoor temperatures</button></div>
+          <p class="hint" id="archiveStatus" role="status">Dates come from the selected room, including 30 earlier days for adaptive calculations.</p>
+          <small>Daily mean 2 m air temperature from <a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo</a> (ERA5 reanalysis).</small>
+        </section>
         <details>
           <summary>Weather and additional sensor columns</summary>
           <div class="fieldgrid" id="other"></div>
