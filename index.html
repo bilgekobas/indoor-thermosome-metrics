@@ -196,10 +196,10 @@
             missing.</label
           >
           <label class="check"
-            ><input type="checkbox" id="assume" /> Supply reference conditions
-            for missing PMV / SET inputs.</label
+            ><input type="checkbox" id="assume" /> Use constant inputs for PMV, PPD and SET wherever hourly measurements are missing.</label
           >
           <div class="fieldgrid" id="refs" hidden>
+            <p class="hint">Enter one value per input for the selected series. A blank leaves that input unknown. Uploaded values take precedence.</p>
             <label
               >Humidity (%)<input
                 type="number"
@@ -221,7 +221,7 @@
                 id="met"
                 min=".8"
                 max="4"
-                step=".1"
+                step="any"
                 value="1.0" /></label
             ><label
               >Clothing (clo)<input
@@ -229,7 +229,7 @@
                 id="clo"
                 min="0"
                 max="2"
-                step=".1"
+                step="any"
                 value=".5"
             /></label>
           </div>
@@ -281,6 +281,7 @@
           ><output id="readout"></output>
         </div>
         <p id="detail" class="detail" aria-live="polite"></p>
+        <p id="modelReadout" class="detail"></p>
         <div class="comparisons">
           <div class="card">
             <span class="eyebrow">Matched hours</span>

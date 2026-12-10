@@ -291,7 +291,7 @@ function config() {
     );
   for (const k of ["rh", "vel", "clo", "met"]) {
     cfg[k] = $("assume").checked ? num($(k).value) : NaN;
-    if ($("assume").checked && (!finite(cfg[k]) || !$(k).checkValidity()))
+    if ($("assume").checked && !$(k).checkValidity())
       throw Error("Check the reference value for " + fields[k][0] + ".");
   }
   if (loadingWeather)
@@ -634,6 +634,7 @@ function draw() {
 }
 function inspect() {
   if (!view || !view.bins.length) {
+    $("modelReadout").textContent = "";
     $("readout").textContent = "";
     $("detail").textContent = "";
     return;
@@ -644,6 +645,14 @@ function inspect() {
     values = ids.map((i) => result.state[chosen][i]),
     flagged = values.filter((v) => v === 2).length,
     missing = values.filter((v) => v >= 3).length;
+  const modelValues = [["PMV", "modelPMV", ""], ["PPD", "modelPPD", "%"], ["SET", "modelSET", " °C"]];
+  $("modelReadout").textContent = (view.overview ? "Daily range of hourly estimates: " : "Hourly estimates: ") +
+    modelValues.map(([label, key, unit]) => {
+      const vals = ids.map(i => result.h[i][key]).filter(finite);
+      if (!vals.length) return label + " unavailable";
+      const low = Math.min(...vals), high = Math.max(...vals);
+      return label + " " + fmt(low, 2) + (high > low ? " to " + fmt(high, 2) : "") + unit;
+    }).join(" · ");
   $("readout").textContent = view.overview ? x.date : timestamp(x);
   $("detail").textContent = view.overview
     ? r.name +
@@ -755,6 +764,7 @@ function exportCSV() {
       "adaptive_ASHRAE_upper_C",
       "adaptive_EN_upper_C",
       "PMV",
+      "PPD_pct",
       "SET_C",
       "clock",
       "nominal_interval_min",
@@ -783,6 +793,7 @@ function exportCSV() {
         v(x.ash),
         v(x.en),
         v(x.modelPMV),
+        v(x.modelPPD),
         v(x.modelSET),
         cfg.zone || "as written",
         result.meta.cadence,

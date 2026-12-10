@@ -420,7 +420,7 @@ function assess(input, cfg) {
       st = x.set,
       pmInvalid = false,
       setInvalid = false;
-    if (office && !finite(pm) && core) {
+    if (!finite(pm) && core) {
       try {
         pm = ThermalModels.pmv_ppd_iso(
           x.air,
@@ -437,7 +437,7 @@ function assess(input, cfg) {
         pmInvalid = true;
       }
     }
-    if (event && !finite(st) && core) {
+    if (!finite(st) && core) {
       try {
         st = ThermalModels.set_tmp(
           x.air,
@@ -460,12 +460,15 @@ function assess(input, cfg) {
       }
     }
     if (
-      (office || event) &&
+      (!finite(x.pmv) || !finite(x.set)) &&
       core &&
       (!finite(x.rh) || !finite(x.vel) || !finite(x.met) || !finite(x.clo))
     )
       nAssumed++;
     x.modelPMV = pm;
+    x.modelPPD = finite(pm)
+      ? 100 - 95 * Math.exp(-0.03353 * pm ** 4 - 0.2179 * pm ** 2)
+      : NaN;
     x.modelSET = st;
     rule(
       "pmv",
