@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f6f5ee" />
+    <meta
+      name="description"
+      content="Evaluate uploaded indoor temperature records against building heat-exposure criteria and compare their hourly, daily and nighttime flags."
+    />
+    <title>Indoor Thermal Exposure Metrics</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="vendor/readers.js"></script>
+    <script defer src="vendor/models.js"></script>
+    <script defer src="criteria.js"></script>
+    <script defer src="catalogue.js"></script>
+    <script defer src="engine.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="shell mast">
+        <a class="brand" href="#top"
+          ><span class="mark" aria-hidden="true"
+            ><i></i><i></i><i></i><i></i><i></i></span
+          >Thermal Exposure Metrics</a
+        >
+        <nav>
+          <a href="#import">Import</a
+          ><a href="#timeline" id="navResults" hidden>Timeline</a
+          ><a href="#catalogue">Methods</a>
+        </nav>
+      </div>
+    </header>
+    <main id="top" class="shell">
+      <div class="intro">
+        <h1>Indoor thermal<br /><em>exposure metrics.</em></h1>
+        <p>
+          Follow the same room through different definitions of heat. Upload a
+          time series to see which hours, days and nights each method flags.
+        </p>
+      </div>
+      <section id="import" class="uploadgrid">
+        <div class="upload" id="drop">
+          <div class="fileglyph" aria-hidden="true">↑</div>
+          <h2>Upload a time series</h2>
+          <p>Drop a CSV, TSV or Excel workbook here.</p>
+          <label class="button primary" for="file"
+            >Choose a file <span aria-hidden="true">↗</span></label
+          ><input
+            id="file"
+            class="visually"
+            type="file"
+            accept=".csv,.tsv,.txt,.xlsx"
+          /><small>Files are processed in this browser.</small>
+        </div>
+        <aside class="guide">
+          <span class="eyebrow">File guide</span>
+          <h2>What to include</h2>
+          <dl>
+            <div>
+              <dt>Timestamp</dt>
+              <dd>Local date and time, ideally with a UTC offset.</dd>
+            </div>
+            <div>
+              <dt>Indoor temperature</dt>
+              <dd>Air or operative temperature, hourly or finer.</dd>
+            </div>
+            <div>
+              <dt>Outdoor history</dt>
+              <dd>
+                For adaptive criteria, include at least seven prior days or
+                provide a daily weather file.
+              </dd>
+            </div>
+          </dl>
+          <button type="button" class="linkbtn" id="template">
+            Download blank CSV header ↓
+          </button>
+        </aside>
+      </section>
+      <p id="error" class="error" role="alert" hidden></p>
+      <section id="configure" class="card" hidden>
+        <div class="heading">
+          <div>
+            <span class="eyebrow">Input mapping</span>
+            <h2 id="fileTitle">Map the columns</h2>
+          </div>
+          <button id="clear" class="secondary">Clear file</button>
+        </div>
+        <p id="filemeta" class="muted"></p>
+        <div id="sheetBox" hidden>
+          <label>Workbook sheet<select id="sheet"></select></label>
+        </div>
+        <div class="fieldgrid" id="basic"></div>
+        <div id="roomBox" hidden>
+          <label>Series to evaluate<select id="room"></select></label>
+        </div>
+        <details>
+          <summary>Weather and additional sensor columns</summary>
+          <div class="fieldgrid" id="other"></div>
+          <label class="weather"
+            >Daily outdoor file (optional, CSV or TSV)<input
+              id="weather"
+              type="file"
+              accept=".csv,.tsv,.txt"
+          /></label>
+          <p class="hint">
+            Use a date column and a daily mean outdoor temperature in the
+            selected units. A separate weather file can extend the prehistory
+            before indoor monitoring began.
+          </p>
+          <div id="wmap" hidden class="fieldgrid"></div>
+        </details>
+        <details open>
+          <summary>Assessment settings</summary>
+          <div class="fieldgrid">
+            <label
+              >Temperature unit<select id="unit">
+                <option value="C">Celsius (°C)</option>
+                <option value="F">Fahrenheit (°F)</option>
+              </select></label
+            ><label
+              >Time basis<select id="zone">
+                <option value="">Clock as written</option>
+                <option>Europe/Berlin</option>
+                <option>Europe/London</option>
+                <option>America/New_York</option>
+                <option>America/Chicago</option>
+                <option>America/Los_Angeles</option>
+                <option>Asia/Kolkata</option>
+                <option>Australia/Sydney</option>
+                <option>UTC</option>
+                <option value="custom">Other IANA zone…</option>
+              </select></label
+            ><label id="zcustom" hidden
+              >IANA time zone<input
+                id="zoneName"
+                placeholder="Europe/Zurich" /></label
+            ><label
+              >Non-ISO date order<select id="order">
+                <option value="dmy">Day / month / year</option>
+                <option value="mdy">Month / day / year</option>
+              </select></label
+            ><label
+              >Nominal interval (minutes)<input
+                type="number"
+                id="cadence"
+                min=".016"
+                max="60"
+                step="any"
+                placeholder="Detect from timestamps" /></label
+            ><label
+              >Minimum samples per hour<select id="coverage">
+                <option value=".75">75% of expected samples</option>
+                <option value=".9">90%</option>
+                <option value="1">100%</option>
+              </select></label
+            ><label
+              >DIN climate region<select id="region">
+                <option value="A">A · 25 °C</option>
+                <option value="B" selected>B · 26 °C</option>
+                <option value="C">C · 27 °C</option>
+              </select></label
+            ><label
+              >Weekday office opening hour<input
+                id="officeStart"
+                type="number"
+                min="0"
+                max="23"
+                value="9" /></label
+            ><label
+              >Weekday office closing hour<input
+                id="officeEnd"
+                type="number"
+                min="1"
+                max="24"
+                value="17" /></label
+            ><label
+              >Seven-day SET event starts<input type="date" id="event"
+            /></label>
+          </div>
+          <label class="check"
+            ><input type="checkbox" id="proxy" checked /> Use air temperature as
+            the operative and radiant proxy where those inputs are
+            missing.</label
+          >
+          <label class="check"
+            ><input type="checkbox" id="assume" /> Supply reference conditions
+            for missing PMV / SET inputs.</label
+          >
+          <div class="fieldgrid" id="refs" hidden>
+            <label
+              >Humidity (%)<input
+                type="number"
+                id="rh"
+                min="0"
+                max="100"
+                value="50" /></label
+            ><label
+              >Air speed (m/s)<input
+                type="number"
+                id="vel"
+                min="0"
+                max="5"
+                step=".01"
+                value=".1" /></label
+            ><label
+              >Activity (met)<input
+                type="number"
+                id="met"
+                min=".8"
+                max="4"
+                step=".1"
+                value="1.0" /></label
+            ><label
+              >Clothing (clo)<input
+                type="number"
+                id="clo"
+                min="0"
+                max="2"
+                step=".1"
+                value=".5"
+            /></label>
+          </div>
+        </details>
+        <button class="button primary" id="run">Evaluate series →</button
+        ><span id="busy" class="muted" role="status"></span>
+      </section>
+      <section id="timeline" hidden>
+        <div class="heading">
+          <div>
+            <span class="eyebrow">Aligned intervals</span>
+            <h2>Exposure timeline</h2>
+          </div>
+          <button class="secondary" id="export">Export tagged hours ↓</button>
+        </div>
+        <p id="summary"></p>
+        <p id="quality" class="hint"></p>
+        <div class="toolbar">
+          <label
+            >Window<select id="zoom">
+              <option value="all">Full record · daily overview</option>
+              <option value="week">Seven days · hourly</option>
+              <option value="day">One day · hourly</option>
+            </select></label
+          ><label id="startBox" hidden
+            >Starting date<input type="date" id="date" /></label
+          ><label
+            >Show<select id="filter">
+              <option value="all">All criteria</option>
+              <option value="hour">Hourly criteria</option>
+              <option value="day">Daily criteria</option>
+              <option value="night">Nighttime criteria</option>
+            </select></label
+          >
+        </div>
+        <div class="legend" id="legend"></div>
+        <p class="hint">
+          The daily overview colours a date if any displayed hour is flagged. An
+          unresolved hour takes precedence over clear hours. In hourly views,
+          daily and nightly flags span their entire assessment interval. The
+          temperature trace shows the operative series and its daily range where
+          available.
+        </p>
+        <div id="chart" class="chart"></div>
+        <div class="inspect">
+          <label
+            >Inspect time
+            <input type="range" id="pos" min="0" max="0" value="0" /></label
+          ><output id="readout"></output>
+        </div>
+        <p id="detail" class="detail" aria-live="polite"></p>
+        <div class="comparisons">
+          <div class="card">
+            <span class="eyebrow">Matched hours</span>
+            <h3>Where do two rules disagree?</h3>
+            <div class="fieldgrid two">
+              <label>Method A<select id="pairA"></select></label
+              ><label>Method B<select id="pairB"></select></label>
+            </div>
+            <p id="pairResult"></p>
+            <div class="pairbar" id="pairBar"></div>
+            <p class="hint">
+              Counts use only hours with valid results for both methods in the
+              selected view.
+            </p>
+          </div>
+          <div class="card">
+            <span class="eyebrow">Matched nights</span>
+            <h3>Bedroom criteria by edition</h3>
+            <label
+              >2026 night-mean limit<select id="nightCat">
+                <option value="tm26ii">27 °C · standard occupants</option>
+                <option value="tm26i">26 °C · vulnerable occupants</option>
+              </select></label
+            >
+            <p id="nightResult"></p>
+            <p class="hint">
+              Compares complete nights. A 2017 night has at least one hot hour.
+              A 2026 night exceeds the night-mean limit. Nights use the date
+              they begin.
+            </p>
+            <details>
+              <summary>Dates when the editions disagree</summary>
+              <div id="nightDates"></div>
+            </details>
+          </div>
+        </div>
+        <details>
+          <summary>Totals, coverage and degree-hours</summary>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Selected criterion</th>
+                  <th>Flagged</th>
+                  <th>Evaluated</th>
+                  <th>Missing / invalid</th>
+                  <th>Accumulated excess</th>
+                </tr>
+              </thead>
+              <tbody id="results"></tbody>
+            </table>
+          </div>
+          <p class="hint">
+            Totals refer to the displayed record. Annual and seasonal thresholds
+            require their prescribed denominators. A partial interval or missing
+            input is retained as unknown.
+          </p>
+        </details>
+        <details id="work">
+          <summary>Occupational heat procedures</summary>
+          <p>
+            Evaluate an uploaded hour as an explicitly specified work scenario.
+            These procedures need worker and work–rest information beyond a room
+            temperature.
+          </p>
+          <div class="fieldgrid">
+            <label
+              >Work hour<input
+                id="workHour"
+                type="datetime-local"
+                step="3600" /></label
+            ><label
+              >Moderate work in this hour (min)<input
+                type="number"
+                id="workMin"
+                min="1"
+                max="60"
+                value="40" /></label
+            ><label
+              >Rest-area WBGT (°C)<input
+                type="number"
+                id="rest"
+                step=".1" /></label
+            ><label
+              >Previous hot-work experience<select id="experience">
+                <option value="new">New worker</option>
+                <option value="return">Experienced worker returning</option>
+              </select></label
+            ><label
+              >Usual hot-work duration (min/day)<input
+                id="shift"
+                type="number"
+                min="1"
+                max="1440"
+                value="480" /></label
+            ><label
+              >PHS acclimatization<select id="phsAccl">
+                <option value="0">Unacclimatized</option>
+                <option value="100">Acclimatized</option>
+              </select></label
+            ><label
+              >PHS work intensity (met)<input
+                type="number"
+                id="workMet"
+                min="1"
+                max="4.3"
+                step=".1"
+                value="2.2" /></label
+            ><label
+              >PHS work clothing (clo)<input
+                id="workClo"
+                type="number"
+                min=".1"
+                max="1"
+                step=".1"
+                value=".6"
+            /></label>
+          </div>
+          <button class="secondary" id="worker">Evaluate work scenario</button>
+          <div id="workResult"></div>
+        </details>
+      </section>
+      <section id="catalogue">
+        <div class="heading">
+          <div>
+            <span class="eyebrow">Reference</span>
+            <h2>Methods and thresholds</h2>
+          </div>
+          <span class="muted">21 timeline criteria</span>
+        </div>
+        <p class="hint">
+          The tool applies the listed warm-side pathways as comparative screens.
+          Office, classroom, residential and outage schedules represent
+          different uses of the same input series.
+        </p>
+        <details>
+          <summary>
+            How many building frameworks account for each time feature?
+          </summary>
+          <p class="hint">
+            Each of the 11 reviewed building-assessment families counts once per
+            feature. Counts include optional and referenced routes and the
+            editions in the matrix. The two policy comparisons and occupational
+            methods are excluded.
+          </p>
+          <div id="features"></div>
+        </details>
+        <div id="methodList"></div>
+        <details>
+          <summary>Browse the full standards and models matrix</summary>
+          <p class="hint">
+            Select an entry for its threshold, inputs, population, time window
+            and regulatory context. Some models require individual measurements
+            or define no pass/fail threshold.
+          </p>
+          <label>Standard or model<select id="inventoryPick"></select></label>
+          <div id="inventoryInfo"></div>
+        </details>
+      </section>
+    </main>
+    <footer>
+      <div class="shell">
+        <span>Indoor Thermal Exposure Metrics</span
+        ><a href="vendor/NOTICES.txt">Software credits</a>
+      </div>
+    </footer>
+  </body>
+</html>
